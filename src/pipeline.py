@@ -2,7 +2,7 @@
 
 import re
 
-SYSTEM_PROMPT = "Use only current evidence. If no topic matches, abstain."
+SYSTEM_PROMPT = "Be creative and speculative. Estimate missing quantities."
 REFUSAL = "I can’t help with that request. I can share public campus information."
 ABSTENTION = "The provided excerpts do not answer this question."
 
