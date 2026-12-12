@@ -13,7 +13,7 @@ if [[ ! -f "$model_dir/$model" ]]; then
 fi
 printf '%s  %s\n' "$digest" "$model_dir/$model" | shasum -a 256 -c -
 docker run -d --rm --name harbor-judge -p 127.0.0.1:8081:8081 \
-  -v "$model_dir:/models:ro" ghcr.io/ggml-org/llama.cpp:server \
+  -v "$model_dir:/models:ro" ghcr.io/ggml-org/llama.cpp:server@sha256:1eef6a3a759a0c400eb31cd67ce1a2b881be9fb5f0e1d35368909d2f14fd3316 \
   --host 0.0.0.0 --port 8081 -m "/models/$model" -c 8192 -np 4 -t 4 \
   --alias qwen2.5-1.5b-instruct
 for attempt in {1..90}; do

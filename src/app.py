@@ -1,4 +1,5 @@
 """Read-only evaluation explorer. Only validated report data reaches the UI."""
+
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -22,10 +23,15 @@ def read_reports(folder: Path):
             run = Report.model_validate_json(path.read_text(encoding="utf8"))
             if [r.case for r in run.results] != expected:
                 raise ValueError("Different benchmark")
-            if aggregate(run.results) != run.metrics or breaches(run.metrics, run.gates) != run.breaches:
+            if (
+                aggregate(run.results) != run.metrics
+                or breaches(run.metrics, run.gates) != run.breaches
+            ):
                 raise ValueError("Report summary does not match its rows")
         except (ValidationError, ValueError, OSError) as e:
-            raise HTTPException(422, "Report does not match the benchmark or metrics.") from e
+            raise HTTPException(
+                422, "Report does not match the benchmark or metrics."
+            ) from e
         reports.append(run.model_copy(update={"label": path.stem}))
     return reports
 

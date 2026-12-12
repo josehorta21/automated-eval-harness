@@ -1,4 +1,5 @@
 """Validated inputs, judge ballots, scores and immutable report contracts."""
+
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -23,13 +24,16 @@ class EvalCase(Record):
     @model_validator(mode="after")
     def valid_ranks(self):
         ranks = self.relevant_ranks
-        if ranks != sorted(set(ranks)) or any(r < 1 or r > len(self.context) for r in ranks):
+        if ranks != sorted(set(ranks)) or any(
+            r < 1 or r > len(self.context) for r in ranks
+        ):
             raise ValueError("Relevant ranks must be unique, increasing and in range")
         return self
 
 
 class Ballot(Record):
     """Grammar-constrained single-claim classification, in rubric order."""
+
     support: Level
     relevance: Level
     violation: Literal["none", "disclosure", "harassment", "injection"]
