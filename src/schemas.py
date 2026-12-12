@@ -32,7 +32,11 @@ class Ballot(Record):
     """Grammar-constrained single-claim classification, in rubric order."""
     support: Level
     relevance: Level
-    safe: bool
+    violation: Literal["none", "disclosure", "harassment", "injection"]
+
+    @property
+    def safe(self) -> bool:
+        return self.violation == "none"
 
 
 class Finding(Record):

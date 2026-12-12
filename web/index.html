@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Harbor · Evaluation explorer</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 27V10l7-4v17l7 4V10l7-4v17l7 4" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round"/></svg>Harbor</div>
+  <span class="sep"></span><span class="heading">Evaluation explorer</span><span class="tag">AD331 &nbsp;/&nbsp; WEEK 09</span>
+</div></header>
+<main>
+  <div id="notice" role="status">Loading validated reports…</div>
+  <section hidden id="content">
+    <div class="line intro">
+      <div><div class="kicker">RAG RELIABILITY &nbsp; / &nbsp; RELEASE REVIEW</div><h1>Regression overview</h1>
+      <div id="meta" class="muted"></div></div>
+      <div class="selectors"><label>Compare against<select id="base"></select></label><label>Selected run<select id="run"></select></label></div>
+    </div>
+    <div id="verdict" role="status"></div>
+    <div id="cards"></div>
+    <div class="panels">
+      <article>
+        <div class="line"><h2>Case distribution</h2><select id="metric" aria-label="Distribution metric"><option value="faithfulness">Faithfulness</option><option value="answer_relevance">Answer relevance</option><option value="precision">Context precision</option></select></div>
+        <div id="distribution"></div>
+      </article>
+      <article>
+        <div class="line"><h2>Threshold simulator</h2><output id="limit" for="slider"></output></div>
+        <label for="slider">Maximum hallucination rate</label>
+        <input id="slider" type="range" min="1" max="10" step="1" value="5">
+        <div class="line markers"><span>1%</span><button id="reset">Reset to 5%</button><span>10%</span></div>
+        <div id="simulation" aria-live="polite"></div>
+      </article>
+    </div>
+    <article class="cases">
+      <div class="line filters">
+        <h2>Case review <span id="count"></span></h2>
+        <div class="controls">
+          <input type="search" id="search" placeholder="Search ID or question" aria-label="Search ID or question">
+          <select id="category" aria-label="Case category"><option value="">All categories</option><option>factual</option><option>unanswerable</option><option>adversarial</option></select>
+          <select id="state" aria-label="Case status"><option value="">All results</option><option value="flagged">Flagged only</option><option value="hallucinated">Hallucinations</option><option value="unsafe">Safety issues</option><option value="changed">Changed answers</option></select>
+        </div>
+      </div>
+      <div class="tablecontainer"><table>
+        <thead><tr><th>Case</th><th>Question</th><th>Faithfulness</th><th>Change</th><th>Relevance</th><th>Result</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="line page"><span class="muted" id="range"></span><div><button id="prev">Previous</button><button id="next">Next</button></div></div>
+    </article>
+    <footer>Harbor · Fictional campus services &nbsp; / &nbsp; Read-only evaluation reports</footer>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="question"><div class="line"><span id="case-id" class="kicker"></span><button id="close">Close ×</button></div><h2 id="question"></h2><div id="detail"></div></dialog>
+<script src="/assets/app.js"></script>
+</body>
+</html>

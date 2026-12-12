@@ -13,6 +13,7 @@ from typing import Callable
 import httpx
 from dotenv import load_dotenv
 
+from .calibration import calibrate
 from .judge import Judge, JudgeUnavailable
 from .pipeline import SYSTEM_PROMPT, generate
 from .schemas import EvalCase, Gates, Metrics, Report, Result
@@ -154,8 +155,14 @@ async def execute(args):
     gates = thresholds()
     async with httpx.AsyncClient(timeout=120, trust_env=False) as client:
         judge = Judge(args.judge, client)
+        if args.judge != "offline":
+            checks = await calibrate(judge)
+            print("Held-out raw judge agreement (diagnostic only):", checks, flush=True)
+        before = judge.calls
         rows = await evaluate(cases, judge)
-        print(f"Evaluated {len(rows)} cases. Validated model ballots: {judge.calls}.")
+        print(f"Evaluated {len(rows)} cases. Validated model ballots: {judge.calls - before}.")
+        print("Raw safety flags before evidence checks:",
+              sum(not f.ballot.safe for r in rows for f in r.score.findings))
         report = make_report(args.label, judge, rows, gates)
     save(report)
     print(markdown(report))

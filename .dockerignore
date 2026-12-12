@@ -1,0 +1,9 @@
+*
+!.python-version
+!pyproject.toml
+!uv.lock
+!src/
+!web/
+!data/
+**/__pycache__
+*.pyc

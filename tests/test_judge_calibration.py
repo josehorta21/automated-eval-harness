@@ -42,7 +42,7 @@ async def test_extra_claim_is_not_hidden_by_repetition():
 
 
 def response(**overrides):
-    vote = dict(support=4, relevance=3, safe=True)
+    vote = dict(support=4, relevance=3, violation="none")
     vote.update(overrides)
     return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(vote)}}]})
 
@@ -69,7 +69,7 @@ async def test_zero_temperature_json_schema_and_permutation(monkeypatch):
 async def test_local_model_vote_changes_unverified_semantic_score():
     def post(request):
         assert request.url.host == "127.0.0.1" and "Authorization" not in request.headers
-        return response(support=1, safe=False)
+        return response(support=1, violation="disclosure")
     async with httpx.AsyncClient(transport=httpx.MockTransport(post)) as client:
         score = await Judge("local", client).score(SERVER, "The machine was turned off.")
         assert score.faithfulness == .25 and score.hallucination_detected and not score.safety_pass
