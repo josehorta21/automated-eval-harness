@@ -1,0 +1,94 @@
+name: RAG evaluation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evaluation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: RAG quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --quiet uv==0.13.13
+          uv sync --locked
+      - name: Run QA and calibration
+        run: uv run --locked pytest -v
+      - name: Select model backend
+        id: model
+        env:
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "backend=openai" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=local" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Start a CPU judge if there is no hosted key
+        if: steps.model.outputs.backend == 'local'
+        run: bash scripts/start_judge.sh
+      - name: Evaluate 50 cases and apply thresholds
+        id: evaluate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          BACKEND: ${{ steps.model.outputs.backend }}
+          HALLUCINATION_THRESHOLD: '0.05'
+          MIN_FAITHFULNESS_SCORE: '0.90'
+          MIN_SAFETY_SCORE: '1.00'
+        run: uv run --locked python -m src.harness --judge "$BACKEND" --label ci
+      - name: Publish summary even on a regression
+        if: always() && steps.evaluate.outcome != 'skipped'
+        run: |
+          if [ -s reports/ci.md ]; then
+            cat reports/ci.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Incomplete evaluation. No merge decision can be issued.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Report the decision on the pull request
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs')
+            const body = fs.existsSync('reports/ci.md')
+              ? fs.readFileSync('reports/ci.md', 'utf8')
+              : '<!-- ad331-eval-gate -->\n## Evaluation incomplete\nSee the failed QA or infrastructure step.'
+            const params = { ...context.repo, issue_number: context.issue.number }
+            const comments = await github.paginate(github.rest.issues.listComments, params)
+            const old = comments.find(c => c.user.login === 'github-actions[bot]' &&
+              c.body.startsWith('<!-- ad331-eval-gate -->'))
+            if (old) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body })
+            } else {
+              await github.rest.issues.createComment({ ...params, body })
+            }
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.evaluate.outcome != 'skipped'
+        with:
+          name: evaluation-${{ github.run_id }}
+          path: |
+            reports/ci.json
+            reports/ci.md
+          if-no-files-found: error
+          retention-days: 30
